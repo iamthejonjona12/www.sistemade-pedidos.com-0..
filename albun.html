@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nuestro Álbum de Amor</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1a0a1a, #2d1b2d, #1a0a1a);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: #fff;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: clamp(2rem, 6vw, 3.5rem);
+      margin-bottom: 1rem;
+      background: linear-gradient(90deg, #ff6ec7, #7873f5, #00ddeb);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 1.2rem;
+      color: #ff9ec1;
+      margin-bottom: 2rem;
+      opacity: 0.9;
+    }
+
+    .album-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .photo-card {
+      position: relative;
+      border-radius: 15px;
+      overflow: hidden;
+      aspect-ratio: 4/3;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .photo-card:hover {
+      transform: scale(1.03) rotate(1deg);
+      box-shadow: 0 15px 40px rgba(255, 110, 199, 0.3);
+    }
+
+    .photo-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.5s ease;
+    }
+
+    .photo-card:hover img {
+      transform: scale(1.1);
+    }
+
+    .photo-overlay {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+      padding: 30px 15px 15px;
+      transform: translateY(100%);
+      transition: transform 0.3s ease;
+    }
+
+    .photo-card:hover .photo-overlay {
+      transform: translateY(0);
+    }
+
+    .photo-caption {
+      font-size: 1rem;
+      color: #fff;
+      text-align: center;
+    }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.95);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      padding: 20px;
+    }
+
+    .modal.active {
+      display: flex;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .modal img {
+      max-width: 90%;
+      max-height: 70vh;
+      border-radius: 10px;
+      box-shadow: 0 0 50px rgba(255, 110, 199, 0.3);
+    }
+
+    .modal-caption {
+      margin-top: 20px;
+      font-size: 1.3rem;
+      color: #ff9ec1;
+      text-align: center;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 20px;
+      right: 30px;
+      font-size: 3rem;
+      color: #fff;
+      cursor: pointer;
+      transition: color 0.3s;
+    }
+
+    .modal-close:hover {
+      color: #ff6ec7;
+    }
+
+    /* Navigation */
+    .nav-btn {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      color: #fff;
+      font-size: 2rem;
+      padding: 15px 20px;
+      cursor: pointer;
+      border-radius: 50%;
+      transition: all 0.3s;
+      z-index: 1001;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 110, 199, 0.5);
+      transform: translateY(-50%) scale(1.1);
+    }
+
+    .prev { left: 20px; }
+    .next { right: 20px; }
+
+    /* Corazones flotantes */
+    .floating-heart {
+      position: fixed;
+      font-size: 1.5rem;
+      animation: floatUp 8s linear forwards;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(100vh) rotate(0deg);
+        opacity: 0;
+      }
+      10% {
+        opacity: 1;
+      }
+      90% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-10vh) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* Agregar más fotos */
+    .add-photo {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 200px;
+      border: 3px dashed rgba(255, 255, 255, 0.3);
+      border-radius: 15px;
+      cursor: pointer;
+      transition: all 0.3s;
+      color: rgba(255, 255, 255, 0.5);
+      font-size: 3rem;
+    }
+
+    .add-photo:hover {
+      border-color: #ff6ec7;
+      color: #ff6ec7;
+    }
+
+    /* Reproductor de música */
+    .music-player {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: rgba(45, 27, 45, 0.9);
+      padding: 15px 25px;
+      border-radius: 50px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      box-shadow: 0 5px 25px rgba(0, 0, 0, 0.4);
+      z-index: 100;
+    }
+
+    .music-player button {
+      background: #ff6ec7;
+      border: none;
+      width: 45px;
+      height: 45px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1.2rem;
+      transition: transform 0.3s;
+    }
+
+    .music-player button:hover {
+      transform: scale(1.1);
+    }
+
+    .music-info {
+      color: #fff;
+      font-size: 0.9rem;
+    }
+
+    /* Video section */
+    .video-section {
+      max-width: 800px;
+      margin: 40px auto;
+      text-align: center;
+    }
+
+    .video-section h2 {
+      font-size: 2rem;
+      margin-bottom: 20px;
+      color: #ff9ec1;
+    }
+
+    .video-container {
+      position: relative;
+      border-radius: 15px;
+      overflow: hidden;
+      box-shadow: 0 10px 40px rgba(255, 110, 199, 0.3);
+    }
+
+    .video-container video {
+      width: 100%;
+      display: block;
+    }
+
+    .video-caption {
+      margin-top: 15px;
+      font-size: 1.1rem;
+      color: #ff9ec1;
+    }
+
+    @media (max-width: 600px) {
+      .album-grid {
+        grid-template-columns: 1fr;
+      }
+      .nav-btn {
+        padding: 10px 15px;
+        font-size: 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Nuestro Álbum de Amor</h1>
+  <p class="subtitle">Cada momento contigo es un tesoro 💕</p>
+
+  <!-- Sección de Videos -->
+  <div class="video-section">
+    <h2>🎥 Nuestros Videos</h2>
+    <div class="video-container">
+      <video controls>
+        <source src="rico rico.mp4" type="video/mp4">
+        Tu navegador no soporta videos
+      </video>
+    </div>
+    <p class="video-caption">Nuestro video especial 💕</p>
+  </div>
+
+  <div class="album-grid" id="albumGrid">
+    <!-- Las fotos se agregarán aquí -->
+  </div>
+
+  <!-- Modal para ver fotos -->
+  <div class="modal" id="modal">
+    <span class="modal-close" onclick="closeModal()">&times;</span>
+    <button class="nav-btn prev" onclick="changePhoto(-1)">❮</button>
+    <img id="modalImage" src="" alt="Foto de amor">
+    <p class="modal-caption" id="modalCaption"></p>
+    <button class="nav-btn next" onclick="changePhoto(1)">❯</button>
+  </div>
+
+  <script>
+    // Reproductor de música
+    let isPlaying = false;
+    const audio = new Audio('el amor.mp3');
+    audio.loop = true;
+
+    function toggleMusic() {
+      const btn = document.getElementById('musicBtn');
+      if (isPlaying) {
+        audio.pause();
+        btn.innerHTML = '▶️';
+      } else {
+        audio.play().catch(() => alert('Agrega un archivo de música llamado musica.mp4 en la carpeta assets'));
+        btn.innerHTML = '⏸️';
+      }
+      isPlaying = !isPlaying;
+    }
+
+    // Fotos del álbum (agrega tus fotos aquí)
+    const photos = [
+      {
+        src: 'amor y yo.jpeg',
+        caption: 'Nuestro primer recuerdo juntos'
+      },
+      {
+        src: 'te amo.png',
+        caption: 'Momentos felices'
+      },
+      {
+        src: 'mmi niña.jpeg',
+        caption: 'Contigo todo es hermoso'
+      },
+      {
+        src: 'linda.png',
+        caption: 'Te amo mi vida'
+      },
+      {
+        src: 'para ti.png',
+        caption: 'Juntos para siempre'
+      },
+      {
+        src: 'el amor.png',
+        caption: 'Mi corazón es tuyo'
+      }
+    ];
+
+    // Cargar fotos en el álbum
+    function loadAlbum() {
+      const grid = document.getElementById('albumGrid');
+      
+      photos.forEach((photo, index) => {
+        const card = document.createElement('div');
+        card.className = 'photo-card';
+        card.onclick = () => openModal(index);
+        
+        card.innerHTML = `
+          <img src="${photo.src}" alt="${photo.caption}" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 300%22><rect fill=%22%232d1b2d%22 width=%22400%22 height=%22300%22/><text fill=%22%23ff6ec7%22 x=%22200%22 y=%22150%22 text-anchor=%22middle%22 font-size=%2220%22>❤️ Foto ${index + 1}</text></svg>'">
+          <div class="photo-overlay">
+            <p class="photo-caption">${photo.caption}</p>
+          </div>
+        `;
+        
+        grid.appendChild(card);
+      });
+    }
+
+    // Modal functions
+    let currentPhoto = 0;
+
+    function openModal(index) {
+      currentPhoto = index;
+      const modal = document.getElementById('modal');
+      const modalImg = document.getElementById('modalImage');
+      const modalCaption = document.getElementById('modalCaption');
+      
+      modalImg.src = photos[currentPhoto].src;
+      modalCaption.textContent = photos[currentPhoto].caption;
+      modal.classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('active');
+    }
+
+    function changePhoto(direction) {
+      currentPhoto += direction;
+      if (currentPhoto < 0) currentPhoto = photos.length - 1;
+      if (currentPhoto >= photos.length) currentPhoto = 0;
+      
+      const modalImg = document.getElementById('modalImage');
+      const modalCaption = document.getElementById('modalCaption');
+      
+      modalImg.src = photos[currentPhoto].src;
+      modalCaption.textContent = photos[currentPhoto].caption;
+    }
+
+    // Cerrar modal con ESC
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    // Corazones flotantes
+    function createFloatingHeart() {
+      const heart = document.createElement('div');
+      heart.className = 'floating-heart';
+      heart.innerHTML = ['💕', '💗', '💖', '❤️', '💘'][Math.floor(Math.random() * 5)];
+      heart.style.left = Math.random() * 100 + 'vw';
+      heart.style.animationDuration = (Math.random() * 5 + 6) + 's';
+      document.body.appendChild(heart);
+      
+      setTimeout(() => heart.remove(), 11000);
+    }
+
+    setInterval(createFloatingHeart, 2000);
+
+    // Inicializar
+    loadAlbum();
+  </script>
+
+  <!-- Reproductor de música -->
+  <div class="music-player">
+    <button id="musicBtn" onclick="toggleMusic()">🎵</button>
+    <div class="music-info">
+      <strong>Nuestra canción</strong><br>
+      <small>Click para reproducir</small>
+    </div>
+  </div>
+
+</body>
+</html>
